@@ -1,7 +1,7 @@
-**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
-**Candidate Name:** Dhruv Deepak
-**Institution & Roll Identifier:** VIT | 23BCE9187
-**GitHub Repository Link:** https://github.com/dhruv-deepak/yubi-challenge-dhruv-deepak
+**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine  
+**Candidate Name:** Dhruv Deepak  
+**Institution & Roll Identifier:** VIT | 23BCE9187  
+**GitHub Repository Link:** https://github.com/dhruv-deepak/yubi-challenge-dhruv-deepak  
 **Target Commit Hash:** `badc5425697222295591c814033eb163c99fab3b` (code freeze)
 
 ## 1. Problem Definition
