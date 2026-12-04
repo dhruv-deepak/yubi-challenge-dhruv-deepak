@@ -11,7 +11,7 @@ from datetime import date
 import numpy as np
 
 from . import fast
-from .cashflows import compile_flows
+from .cashflows import cashflows, compile_flows
 from .generator import random_universe
 from .pricing import dirty_price, yield_from_compiled
 from .reference import dirty_price_ref
@@ -24,17 +24,25 @@ def _pct(samples_ns: list[int], q: float) -> float:
 
 
 def run_benchmark(n_bonds: int = 20000, settle: date = date(2026, 12, 7), seed: int = 7) -> dict:
-    universe = [b for b in random_universe(n_bonds, settle, seed) if b.issue_date <= settle < b.maturity]
-    rng = np.random.default_rng(seed)
+    def fresh_universe() -> list:
+        # Cold start for every timing: clear memo caches and build new Bond objects
+        # (no cached schedules), otherwise forked workers would inherit warm caches.
+        cashflows.cache_clear()
+        compile_flows.cache_clear()
+        return [b for b in random_universe(n_bonds, settle, seed) if b.issue_date <= settle < b.maturity]
 
+    rng = np.random.default_rng(seed)
+    workers = min(8, os.cpu_count() or 1)
+    universe = fresh_universe()
+    t0 = time.perf_counter()
+    par = fast.compile_batch(universe, settle, workers=workers)
+    t_compile_par = time.perf_counter() - t0
+
+    universe = fresh_universe()
     t0 = time.perf_counter()
     compiled = [compile_flows(b, settle) for b in universe]
     t_compile = time.perf_counter() - t0
     batch = fast.batch_from_compiled(compiled)
-    workers = min(8, os.cpu_count() or 1)
-    t0 = time.perf_counter()
-    par = fast.compile_batch(universe, settle, workers=workers)
-    t_compile_par = time.perf_counter() - t0
     parallel_identical = bool(
         np.array_equal(par.amounts, batch.amounts) and np.array_equal(par.exponents, batch.exponents)
         and np.array_equal(par.accrued, batch.accrued)
