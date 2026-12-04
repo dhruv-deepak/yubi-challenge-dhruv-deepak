@@ -1,0 +1,9 @@
+.git
+.github
+.venv
+venv
+out
+**/__pycache__
+**/*.pyc
+.hypothesis
+.pytest_cache

@@ -1,0 +1,16 @@
+{
+  "trade_date": "2026-12-04",
+  "settlement_days": 1,
+  "calendar": "IN",
+  "max_quote_age_days": 3,
+  "new_issue": {
+    "size": 5000000000,
+    "lot": 100000,
+    "tie_break": "pro_rata",
+    "greenshoe_multiple": 1.5,
+    "term_sheet": {
+      "id": "NEW-AA-NCD-2031", "issue_date": "2026-12-10", "maturity": "2031-12-10",
+      "frequency": 1, "day_count": "ACT/365F", "calendar": "IN"
+    }
+  }
+}
