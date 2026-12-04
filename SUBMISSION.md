@@ -2,7 +2,7 @@
 **Candidate Name:** Dhruv Deepak
 **Institution & Roll Identifier:** VIT | 23BCE9187
 **GitHub Repository Link:** https://github.com/dhruv-deepak/yubi-challenge-dhruv-deepak
-**Target Commit Hash:** `TBD`
+**Target Commit Hash:** `badc5425697222295591c814033eb163c99fab3b` (code freeze)
 
 ## 1. Problem Definition
 Price fixed-rate bonds deterministically and fast: parse term sheets (day count, calendar, stubs, amortisation, step-ups, record dates), generate cash flows, convert price ⇄ yield, compute risk, value against a market-data curve, and quantify how primary demand responds to price.
