@@ -2,7 +2,7 @@
 **Candidate Name:** Dhruv Deepak  
 **Institution & Roll Identifier:** VIT | 23BCE9187  
 **GitHub Repository Link:** https://github.com/dhruv-deepak/yubi-challenge-dhruv-deepak  
-**Target Commit Hash:** `badc5425697222295591c814033eb163c99fab3b` (code freeze)
+**Target Commit Hash:** `4963ba845b6f1b99b8da044fde4fb5d36cdf113f` (code freeze)
 
 ## 1. Problem Definition
 Price fixed-rate bonds deterministically and fast: parse term sheets (day count, calendar, stubs, amortisation, step-ups, record dates), generate cash flows, convert price ⇄ yield, compute risk, value against a market-data curve, and quantify how primary demand responds to price.
@@ -49,7 +49,7 @@ Environment: i7-12650H, Windows 11, Python 3.12.10, NumPy 2.1.3, single-threaded
 | scalar price / yield p50 (p99) | 7 µs (37) / 69 µs (614) |
 | parity vs Decimal-50 | 4.8e-16 max relative |
 
-Sample run: curve reprices to 2.4e-13; 7/7 bad ticks caught. Docker build+tests+run: 48 s on GitHub Actions.
+Sample run: curve reprices to 2.4e-13; 7/7 bad ticks caught. Docker build+tests+run: 66 s on GitHub Actions.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 * Exactness vs speed: Fractions cost ~0.6 ms/bond at compile; repricing never recompiles.

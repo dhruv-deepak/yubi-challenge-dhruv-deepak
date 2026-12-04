@@ -16,7 +16,7 @@ docker build -t yubi-bond-engine . && docker run --rm yubi-bond-engine
 (or `make run`). The build installs hash-pinned dependencies, **runs the full test suite
 (the image does not build if any invariant fails)**, then the container runs the
 end-to-end pipeline on `data/sample` and a 20,000-bond out-of-sample benchmark,
-printing the report. Typical time: well under 3 minutes (≈1 min on a GitHub Actions runner).
+printing the report. Typical time: well under 3 minutes (≈70 s on a GitHub Actions runner).
 
 ### Web dashboard
 
