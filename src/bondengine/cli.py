@@ -3,7 +3,7 @@
     python -m bondengine run   --data data/sample --out out [--bench-size 20000]
     python -m bondengine price --bond bond.json --settle 2026-12-07 (--yield 7.1 | --clean 101.25)
     python -m bondengine bench --size 50000
-    python -m bondengine serve --port 8080
+    python -m bondengine serve --data data/sample --port 8080   (web dashboard)
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
 def cmd_serve(args: argparse.Namespace) -> int:
     from .server import serve
 
-    serve(args.host, args.port)
+    serve(args.host, args.port, args.data)
     return 0
 
 
@@ -151,7 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--size", type=int, default=50000)
     b.add_argument("--seed", type=int, default=7)
     b.set_defaults(fn=cmd_bench)
-    s = sub.add_parser("serve", help="JSON HTTP API")
+    s = sub.add_parser("serve", help="web dashboard + JSON HTTP API")
+    s.add_argument("--data", default="data/sample")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8080)
     s.set_defaults(fn=cmd_serve)

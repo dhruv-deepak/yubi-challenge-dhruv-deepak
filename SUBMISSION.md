@@ -17,7 +17,7 @@ A desk prices an Indian NCD book on a T+1 Friday trade:
 Trade-off: exact `Fraction` arithmetic for cash flows/accrual (auditable to the paisa), float64 for discounting (speed); a 50-digit Decimal oracle bounds the error.
 
 ## 3. User Interface
-CLI (`run`, `price`, `bench`), JSON HTTP API (`/price`, `/yield`), Markdown/JSON reports; no GUI (system consumers).
+Web dashboard (`serve`): self-checks, zero curve, rejected ticks, sortable portfolio risk, order book vs fitted demand curve, interactive pricer (price ⇄ yield, discounted cash flows), on-demand benchmark. Plain HTML/SVG, no build step or CDN. Also CLI, JSON API, reports.
 
 ## 4. System Architecture & Technical Approach
 * Dirty price `P(y)=Σ aᵢ(1+y/m)^(−eᵢ)`, `eᵢ` = street-convention time in compounding periods (current period ACT/ACT-ICMA against its notional period).
@@ -35,7 +35,7 @@ Property-tested (Hypothesis over every convention):
 * curve recovers a random arbitrage-free generating curve; arbitrage quotes refused
 * book never over-allocated, whole lots, order-independent
 
-Edge cases: settlement on issue/coupon date/maturity−1, record-date windows, Feb-29/EOM, stubs, yields −190% to 10⁶%, NaN/∞/zero. Frozen objects and pure kernels make concurrency lock-free.
+Edge cases: settlement on issue/coupon date/maturity−1, record-date windows, Feb-29/EOM, stubs, yields −190% to 10⁶%, NaN/∞/zero. Frozen objects, pure kernels: lock-free concurrency.
 
 ## 6. Empirical Benchmarks
 Environment: i7-12650H, Windows 11, Python 3.12.10, NumPy 2.1.3, single-threaded kernels; seeded out-of-sample universe of 50,000 random bonds (2.87M cash flows).
@@ -49,21 +49,20 @@ Environment: i7-12650H, Windows 11, Python 3.12.10, NumPy 2.1.3, single-threaded
 | scalar price / yield p50 (p99) | 7 µs (37) / 69 µs (614) |
 | parity vs Decimal-50 | 4.8e-16 max relative |
 
-Sample run: curve reprices instruments to 2.4e-13; 7/7 bad ticks caught. Docker one-command build+tests+run: 48 s on a GitHub Actions runner.
+Sample run: curve reprices to 2.4e-13; 7/7 bad ticks caught. Docker build+tests+run: 48 s on GitHub Actions.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 * Exactness vs speed: Fractions cost ~0.6 ms/bond at compile; repricing never recompiles.
-* Ragged CSR vs dense: no padding; costs a gather per evaluation.
+* Ragged CSR vs dense: no padding, one gather per evaluation.
 * Scope: FRNs and callables (OAS) excluded; the compile/kernel split extends to them.
 
 At 10× (500k bonds): compile is the bottleneck (~5 min serial). Remediation: compile once per bond per day in a worker pool, persisting flows keyed by `(bond, settle)`; kernels are memory-bandwidth bound, so shard bonds across cores/nodes (bit-identical under sharding) or port to Numba/GPU.
 
 ## 8. AI Assistance Audit Log
-Tool: Claude Code (Claude Opus 5.5) for design, code and tests; output reviewed and test-verified.
+Tool: Claude Code (Claude Opus 5.5) for design, code, tests and UI; output reviewed and test-verified.
 
 Flaws caught:
-1. **Sub-ulp Newton step**: generated solver checked the bracket before step size; a step below one ulp equalled the bracket edge, was "rejected", and fell back to ~45 bisections. Found by per-iteration tracing (54 → 15 kernel passes).
-2. **Price-space Newton**: Hypothesis found a 29y monthly bond at −1.56% needing >200 iterations (Newton on an exponential far from the root makes linear progress). Reformulated in log space.
-3. **Tolerance below float resolution**: a 1e-16 tolerance on `L≈1` is below one ulp, so 653/45k stress solves never converged. Made tolerance ulp-aware; regression tests added.
-4. Quote staleness was measured from settlement, not trade date, rejecting a valid T−1 quote.
-5. **Benchmark artefact**: on Linux, forked workers inherited the parent's warm compile cache, reporting 44k bonds/s. Each timing now starts cold.
+1. **Sub-ulp Newton step**: generated solver checked the bracket before step size; a step below one ulp equalled the bracket edge, was "rejected", and fell back to ~45 bisections. Found by tracing iterations (54 → 15 kernel passes).
+2. **Price-space Newton**: Hypothesis found a 29y monthly bond at −1.56% needing >200 iterations: Newton on an exponential crawls far from the root. Reformulated in log space.
+3. **Tolerance below float resolution**: a 1e-16 tolerance on `L≈1` is below one ulp, so 653/45k stress solves never converged. Made tolerance ulp-aware; regression-tested.
+4. **Benchmark artefact**: on Linux, forked workers inherited the parent's warm compile cache, reporting 44k bonds/s. Each timing now starts cold.

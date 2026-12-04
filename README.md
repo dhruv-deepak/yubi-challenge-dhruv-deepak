@@ -18,6 +18,28 @@ docker build -t yubi-bond-engine . && docker run --rm yubi-bond-engine
 end-to-end pipeline on `data/sample` and a 20,000-bond out-of-sample benchmark,
 printing the report. Typical time: well under 3 minutes (≈1 min on a GitHub Actions runner).
 
+### Web dashboard
+
+```bash
+docker build -t yubi-bond-engine . && docker run --rm -p 8080:8080 yubi-bond-engine serve --host 0.0.0.0
+```
+
+(or `make ui`), then open **http://localhost:8080**. Without Docker:
+`PYTHONPATH=src python -m bondengine serve` (Windows: `$env:PYTHONPATH="src"; python -m bondengine serve`).
+
+| tab | what it shows |
+|---|---|
+| Overview | headline numbers, bootstrapped zero curve, execution flow, runtime self-checks |
+| Market data | every rejected tick with its reason, accepted quotes, curve repricing errors |
+| Portfolio | sortable analytics for every priced bond (click a row to open it in the pricer), Z-spread chart |
+| New issue | order book vs fitted constant-elasticity demand curve, cut-off and green-shoe, pro-rata allocation per bid |
+| Pricer | any term sheet (presets or edited JSON): price ⇄ yield, risk, price/yield curve, discounted cash-flow schedule |
+| Benchmark | runs the throughput / latency / parity benchmark on demand |
+
+The UI is plain HTML/CSS/JS with hand-drawn SVG charts, served by the engine's stdlib HTTP
+server: no Node build, no CDN, nothing extra to pin, works offline. All numbers come from the
+same engine calls as the CLI.
+
 Without Docker (Python 3.12):
 
 ```bash
@@ -33,7 +55,7 @@ Other commands:
 | `python -m bondengine run --data DIR --out OUT [--bench-size N]` | full pipeline, writes `OUT/report.json` + `OUT/report.md`; exits non-zero if a runtime self-check fails |
 | `python -m bondengine price --bond bond.json --settle 2026-12-07 --clean 101.25` (or `--yield 7.1`) | one bond: yield, clean/dirty/accrued, Macaulay/modified duration, convexity, DV01, yield elasticity |
 | `python -m bondengine bench --size 50000` | throughput / latency / parity benchmark |
-| `python -m bondengine serve --port 8080` | JSON API: `POST /price`, `POST /yield`, `GET /health` |
+| `python -m bondengine serve --data DIR --port 8080` | web dashboard + JSON API: `GET /api/report`, `POST /api/price`, `POST /api/yield`, `POST /api/bench`, compact `POST /price` / `POST /yield`, `GET /health` |
 | `python scripts/make_sample_data.py` | regenerate the seeded sample quotes and bids |
 
 ## Architecture and execution flow
@@ -58,8 +80,10 @@ Other commands:
             │                         │
             └──────► pipeline.run_pipeline ◄── demand (book clearing, elasticity fit) ◄── bids.csv
                                 │
-                                ▼
-                      out/report.json, out/report.md  (+ self-checks)
+                    ┌───────────┴────────────┐
+                    ▼                        ▼
+   out/report.json, out/report.md     server (stdlib HTTP) ─► web dashboard
+         (+ self-checks)                 /api/report, /api/price, /api/yield, /api/bench
 ```
 
 1. **Ingest & validate**: term sheets are parsed into immutable `Bond` objects; numbers are
@@ -90,7 +114,7 @@ Other commands:
 * **Yield**: street convention, compounding at coupon frequency, fractional first period
   measured ACT/ACT-ICMA against its notional period. Prices are per 100 of outstanding face.
 
-## Tests (`tests/`, 130 tests incl. property-based)
+## Tests (`tests/`, 142 tests incl. property-based)
 
 Property tests use Hypothesis over a generator that covers every convention above
 (derandomised: every machine checks the same cases; `HYPOTHESIS_EXAMPLES=1000` for stress).
@@ -110,12 +134,14 @@ Core invariants:
 * book clearing never over-allocates, fills inside the cut-off, zero outside, whole lots,
   within one lot of exact pro-rata, independent of bid order
 * every class of bad market-data tick is rejected with its reason
+* dashboard API: every term sheet prices, cash-flow PVs sum to the dirty price, bad input is a 400 (never a 500)
 
 ## Repository layout
 
 ```
 src/bondengine/   daycount, calendars, schedule, bond, cashflows, pricing, fast, reference,
                   curve, marketdata, demand, generator, benchmark, pipeline, cli, server
+src/bondengine/web/  dashboard (index.html, app.js, style.css; no third-party code)
 tests/            unit, edge-case and property/invariant suites
 data/sample/      term sheets, quotes (with deliberate bad ticks), bids, config, holidays
 scripts/          seeded sample-data generator

@@ -27,3 +27,10 @@ jobs:
           start=$(date +%s)
           docker build -t yubi-bond-engine . && docker run --rm yubi-bond-engine
           echo "elapsed: $(( $(date +%s) - start ))s"
+      - name: web dashboard smoke test (container in serve mode)
+        run: |
+          docker run -d --name ui -p 8080:8080 yubi-bond-engine serve --host 0.0.0.0
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/health && break; sleep 1; done
+          curl -sf http://localhost:8080/ | grep -q "Bond Pricing Engine"
+          curl -sf http://localhost:8080/api/report | python3 -c "import json,sys; r=json.load(sys.stdin); assert r['curve']['max_abs_repricing_error'] < 1e-8"
+          docker rm -f ui

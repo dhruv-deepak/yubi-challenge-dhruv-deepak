@@ -25,5 +25,8 @@ RUN python -m pytest -q -p no:cacheprovider
 RUN useradd --create-home --uid 10001 app && chown -R app /app
 USER app
 
+# `serve` mode: web dashboard + JSON API (docker run -p 8080:8080 IMAGE serve --host 0.0.0.0)
+EXPOSE 8080
+
 ENTRYPOINT ["python", "-m", "bondengine"]
 CMD ["run", "--data", "data/sample", "--out", "out"]

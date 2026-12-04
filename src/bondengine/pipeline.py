@@ -122,6 +122,16 @@ def run_pipeline(data_dir: Path) -> dict:
                 "interpretation": f"each 1 bp lower yield (higher price) cuts demand by ~{per_bp * 100:.1f}%",
             },
             "greenshoe": {"size": greenshoe, "yield_to_clear_pct": _r(y_greenshoe * 100, 4)},
+            # Raw material for the dashboard's demand chart: the cumulative book and the fit.
+            "fit_points": [
+                {"yield_pct": _r(y, 4), "clean": _r(px), "demand": int(d), "fitted": _r(fit.demand_at_price(px), 0)}
+                for y, px, d in fit.points
+            ],
+            "bids": [
+                {"bid_id": b.bid_id, "investor": b.investor, "yield_pct": float(b.yield_pct),
+                 "amount": b.amount, "allocated": book.allocations.get(b.bid_id, 0)}
+                for b in sorted(bids, key=lambda b: (b.yield_pct, b.seq))
+            ],
         },
     }
 
